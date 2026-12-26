@@ -1,0 +1,18 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# Android
+*.apk
+*.aab
+*.iml
+.idea/
+captures/
+
+# Native engines are build output: run native/build_native.sh to produce them
+app/src/main/jniLibs/
+
+# OS
+.DS_Store
+Thumbs.db

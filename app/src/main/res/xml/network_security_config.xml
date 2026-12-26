@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The assistant can talk to a model server running on the same device
+  (http://127.0.0.1:11434) or on your computer over Wi-Fi
+  (http://192.168.x.x:11434). Those servers rarely have a TLS certificate,
+  so plain HTTP is allowed for the endpoints the user configures.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ime_bg">#16171A</color>
+    <color name="key_bg">#2A2B2E</color>
+    <color name="key_pressed_bg">#4B4C51</color>
+    <color name="key_mod_bg">#3A3B3F</color>
+    <color name="key_accent_bg">#3B5BDB</color>
+    <color name="key_text">#F2F3F5</color>
+    <color name="key_secondary_text">#9AA0A6</color>
+    <color name="chip_bg">#2A2B2E</color>
+    <color name="chip_text">#F2F3F5</color>
+    <color name="ic_launcher_background">#4C6EF5</color>
+    <color name="issue_spelling">#FF8787</color>
+    <color name="issue_grammar">#74C0FC</color>
+    <color name="issue_style">#B197FC</color>
+    <color name="panel_bg">#16171A</color>
+</resources>

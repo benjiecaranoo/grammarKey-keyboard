@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GrammarKey" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/panel_bg</item>
+        <item name="colorPrimary">@color/key_accent_bg</item>
+        <item name="colorAccent">@color/key_accent_bg</item>
+    </style>
+</resources>
