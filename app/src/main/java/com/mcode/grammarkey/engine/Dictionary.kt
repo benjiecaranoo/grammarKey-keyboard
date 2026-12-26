@@ -29,10 +29,31 @@ class Dictionary private constructor() {
         if (isReady) { onDone?.invoke(); return }
         Thread {
             try {
-                context.assets.open("dict/en_words.txt").use { loadWords(it) }
-                context.assets.open("dict/en_freq.txt").use { loadFreq(it) }
-                context.assets.open("dict/en_proper.txt").use { loadProper(it) }
-                context.assets.open("dict/en_acronyms.txt").use { loadWords(it) }
+                // The word list ships in parts, so the assets are listed rather
+                // than opened by a fixed name.
+                val names = runCatching { context.assets.list("dict")?.toList() }.getOrNull().orEmpty()
+                val wordParts = names.filter { it.startsWith("en_words") && it.endsWith(".txt") }.sorted()
+                val freqParts = names.filter { it.startsWith("en_freq") && it.endsWith(".txt") }.sorted()
+
+                if (wordParts.isEmpty()) {
+                    runCatching { context.assets.open("dict/en_words.txt").use { loadWords(it) } }
+                } else {
+                    for (part in wordParts) {
+                        runCatching { context.assets.open("dict/" + part).use { loadWords(it) } }
+                    }
+                }
+
+                var rank = 0
+                if (freqParts.isEmpty()) {
+                    runCatching { rank = loadFreq(context.assets.open("dict/en_freq.txt"), rank) }
+                } else {
+                    for (part in freqParts) {
+                        rank = loadFreq(context.assets.open("dict/" + part), rank)
+                    }
+                }
+
+                runCatching { context.assets.open("dict/en_proper.txt").use { loadProper(it) } }
+                runCatching { context.assets.open("dict/en_acronyms.txt").use { loadWords(it) } }
             } catch (t: Throwable) {
                 // fall through: the engine still runs, only spelling is skipped
             }
@@ -48,8 +69,9 @@ class Dictionary private constructor() {
         }
     }
 
-    private fun loadFreq(stream: InputStream) {
-        var rank = 0
+    /** Loads a frequency list, continuing the rank from [startRank]. Returns the next free rank. */
+    private fun loadFreq(stream: InputStream, startRank: Int): Int {
+        var rank = startRank
         BufferedReader(InputStreamReader(stream)).forEachLine { line ->
             val w = line.trim().lowercase()
             if (w.isNotEmpty()) {
@@ -59,6 +81,7 @@ class Dictionary private constructor() {
                 rank++
             }
         }
+        return rank
     }
 
     private fun loadProper(stream: InputStream) {
@@ -169,8 +192,24 @@ class Dictionary private constructor() {
         fun loadFromDirectory(dir: File): Dictionary {
             val d = Dictionary()
             try {
-                d.loadWords(File(dir, "en_words.txt").inputStream())
-                d.loadFreq(File(dir, "en_freq.txt").inputStream())
+                // Accepts both the single-file layout and the split one.
+                val parts = dir.listFiles { f -> f.isFile && f.name.startsWith("en_words") && f.name.endsWith(".txt") }
+                    ?.map { it.name }?.sorted().orEmpty()
+                if (parts.isEmpty()) {
+                    d.loadWords(File(dir, "en_words.txt").inputStream())
+                } else {
+                    for (part in parts) d.loadWords(File(dir, part).inputStream())
+                }
+
+                val freqParts = dir.listFiles { f -> f.isFile && f.name.startsWith("en_freq") && f.name.endsWith(".txt") }
+                    ?.map { it.name }?.sorted().orEmpty()
+                var rank = 0
+                if (freqParts.isEmpty()) {
+                    rank = d.loadFreq(File(dir, "en_freq.txt").inputStream(), rank)
+                } else {
+                    for (part in freqParts) rank = d.loadFreq(File(dir, part).inputStream(), rank)
+                }
+
                 d.loadProper(File(dir, "en_proper.txt").inputStream())
                 try {
                     d.loadWords(File(dir, "en_acronyms.txt").inputStream())

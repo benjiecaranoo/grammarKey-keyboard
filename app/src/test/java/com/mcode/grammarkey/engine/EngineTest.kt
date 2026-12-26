@@ -27,8 +27,10 @@ class EngineTest {
                 File("app/src/main/assets/dict"),
                 File("../app/src/main/assets/dict")
             )
-            val dir = candidates.firstOrNull { File(it, "en_words.txt").exists() }
-                ?: throw IllegalStateException("dictionary assets not found")
+            // The word list ships in parts, so look for any of them.
+            val dir = candidates.firstOrNull { candidate ->
+                candidate.listFiles { f -> f.isFile && f.name.startsWith("en_words") && f.name.endsWith(".txt") }?.isNotEmpty() == true
+            } ?: throw IllegalStateException("dictionary assets not found")
             dict = Dictionary.loadFromDirectory(dir)
             analyzer = Analyzer(dict)
         }
