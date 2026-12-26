@@ -144,6 +144,24 @@ The debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
 Requirements: JDK 17, Gradle 8.7 (the wrapper fetches it), Android SDK 34 with
 build-tools 34.
 
+### Signing
+
+The build signs with a fixed key kept in `keystore/`, so every release of the app can
+upgrade the one before it. Android refuses to replace an app signed with a different
+certificate — that is what makes an update fail with "App not installed" — so the key
+is part of the repository rather than something the machine generates on the fly.
+
+The key is stored as `keystore/grammarkey-debug.keystore.b64` (a keystore is binary, and
+binary files do not survive a plain-text repository). The build unpacks it on first
+run; to do it by hand:
+
+```bash
+base64 -d keystore/grammarkey-debug.keystore.b64 > keystore/grammarkey-debug.keystore
+```
+
+Use your own key with `./gradlew :app:assembleDebug -PkeystorePath=/path/to/key.jks
+-PkeystorePassword=... -PkeystoreAlias=...`.
+
 ### The on-device engine
 
 The AI actions that run *inside* the app need `libgrammarkey-llama.so`, which is

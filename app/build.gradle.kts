@@ -1,4 +1,5 @@
 import java.time.ZoneOffset
+import java.util.Base64
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -11,6 +12,23 @@ plugins {
 val buildStamp: String = ZonedDateTime.now(ZoneOffset.UTC)
     .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss\'Z\'"))
 val buildEpoch: Long = System.currentTimeMillis() / 1000L
+
+// Signing key. Override with -PkeystorePath=... if you want your own.
+val keystorePath: String = (project.findProperty("keystorePath") as String?)
+    ?: "../keystore/grammarkey-debug.keystore"
+val keystorePassword: String = (project.findProperty("keystorePassword") as String?) ?: "android"
+val keystoreAlias: String = (project.findProperty("keystoreAlias") as String?) ?: "grammarkey"
+
+// The signing key travels as base64 so it can live in the repository. The build
+// unpacks it on first use, which keeps every clone on the same certificate.
+val keystoreFile = file(keystorePath)
+if (!keystoreFile.exists()) {
+    val packed = File(keystoreFile.parentFile, keystoreFile.name + ".b64")
+    if (packed.exists()) {
+        keystoreFile.parentFile?.mkdirs()
+        keystoreFile.writeBytes(Base64.getDecoder().decode(packed.readText().trim()))
+    }
+}
 
 android {
     namespace = "com.mcode.grammarkey"
@@ -26,7 +44,22 @@ android {
         buildConfigField("long", "BUILD_EPOCH", "${buildEpoch}L")
     }
 
+    // A fixed signing key, so every build can upgrade the previous one.
+    // Android refuses to replace an app signed with a different key, and the
+    // auto-generated debug key disappears whenever the machine is reset.
+    signingConfigs {
+        create("stable") {
+            storeFile = keystoreFile
+            storePassword = keystorePassword
+            keyAlias = keystoreAlias
+            keyPassword = keystorePassword
+        }
+    }
+
     buildTypes {
+        debug {
+            if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("stable")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
