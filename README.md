@@ -3,9 +3,9 @@
 A full replacement Android keyboard that checks your writing while you type, the way
 Grammarly does, but with the grammar engine running **on device**.
 
-![KeyboardKey layout preview](docs/keyboard-preview.png)
-
-*Layout preview — wavy underlines are drawn inside the app you are typing in.*
+*The keyboard is drawn from scratch: a full QWERTY layout with a suggestion strip,
+a writing-assistant panel, and wavy underlines that appear inside the app you are
+typing in.*
 
 ## What it does
 
@@ -132,10 +132,17 @@ Every build is stamped:
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+# the wrapper jar is stored as text, so unpack it once
+base64 -d gradle/wrapper/gradle-wrapper.jar.b64 > gradle/wrapper/gradle-wrapper.jar
+
 ./gradlew :app:assembleDebug
 ```
 
 The debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
+
+Requirements: JDK 17, Gradle 8.7 (the wrapper fetches it), Android SDK 34 with
+build-tools 34.
 
 ### The on-device engine
 
