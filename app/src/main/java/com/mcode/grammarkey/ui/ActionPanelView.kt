@@ -89,6 +89,18 @@ class ActionPanelView @JvmOverloads constructor(
         resultRow.addView(actionButton("Insert") { onInsert?.invoke() })
         resultRow.addView(actionButton("Copy") { onCopy?.invoke() })
         addView(resultRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+
+        // Which build this is, visible without leaving the keyboard.
+        val footer = TextView(context).apply {
+            text = "GrammarKey " +
+                com.mcode.grammarkey.version.VersionInfo.parse(
+                    com.mcode.grammarkey.BuildConfig.VERSION_NAME
+                ).display
+            setTextColor(ContextCompat.getColor(context, R.color.key_secondary_text))
+            textSize = 11f
+            setPadding(dp(4f), dp(4f), dp(4f), 0)
+        }
+        addView(footer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
     private fun dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()

@@ -38,6 +38,11 @@ android {
         applicationId = "com.mcode.grammarkey"
         minSdk = 24
         targetSdk = 34
+        // -Pabis=arm64-v8a builds a smaller APK for one device family.
+        ndk {
+            val requested = (project.findProperty("abis") as String?)
+            if (!requested.isNullOrBlank()) abiFilters.addAll(requested.split(",").map { it.trim() })
+        }
         versionCode = buildEpoch.toInt()
         versionName = "1.0.0-build-$buildStamp"
         buildConfigField("String", "BUILD_STAMP", "\"$buildStamp\"")

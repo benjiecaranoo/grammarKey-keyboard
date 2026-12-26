@@ -118,6 +118,15 @@ underlines inside another app's `EditText`.
 
 ## Versioning
 
+Every build is stamped, and the app can tell you which one you are running:
+
+- the settings screen shows the version, the build and the version code
+- the writing-assistant panel carries the build in its footer, so you can read it
+  without leaving the keyboard
+- **Check for updates** reads the `VERSION` file at the top of this repository and
+  tells you whether a newer build exists — the comparison uses the build stamp,
+  which sorts chronologically as text
+
 Every build is stamped:
 
 - `versionName` = `1.0.0-build-<yyyyMMdd-HHmmss>` (e.g. `1.0.0-build-20261225-215000`)
@@ -125,7 +134,9 @@ Every build is stamped:
   the upgrade instead of blocking it with "app not installed"
 - the produced APK is copied to `app/build/outputs/apk/versioned/GrammarKey-<version>.apk`
   so the file itself identifies the build
-- the version and code are shown at the bottom of the settings screen
+- the version and code are shown in the settings screen and in the keyboard panel
+- `VERSION` at the top of the repository holds the latest published build, so the app
+  can check for a newer one
 
 ## Build from source
 

@@ -44,6 +44,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private var suppressSpinner = false
     private val customItem = "Custom model…"
+    private lateinit var versionStatus: TextView
 
     companion object {
         private const val PICK_MODEL_REQUEST = 4711
@@ -211,6 +212,10 @@ class SettingsActivity : AppCompatActivity() {
             }
         })
         root.addView(body("Tip: in the keyboard, tap the globe icon to switch keyboards, and the wand icon to open the writing assistant. Long-press a letter for accented characters."))
+        root.addView(section("App version"))
+        versionStatus = body(currentVersionLine())
+        root.addView(versionStatus)
+        root.addView(button("Check for updates") { checkForUpdates() })
         root.addView(body("Version " + com.mcode.grammarkey.BuildConfig.VERSION_NAME + "  (code " + com.mcode.grammarkey.BuildConfig.VERSION_CODE + ")"))
 
         setContentView(scroll)
@@ -518,6 +523,34 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     // --------------------------------------------------------------- views
+
+    // ------------------------------------------------------- app version
+
+    private fun currentVersion(): com.mcode.grammarkey.version.VersionInfo =
+        com.mcode.grammarkey.version.VersionInfo.parse(
+            com.mcode.grammarkey.BuildConfig.VERSION_NAME
+        )
+
+    private fun currentVersionLine(): String =
+        "GrammarKey " + currentVersion().display + " · code " +
+            com.mcode.grammarkey.BuildConfig.VERSION_CODE
+
+    private fun checkForUpdates() {
+        versionStatus.text = "Checking for a newer build…"
+        com.mcode.grammarkey.version.UpdateChecker().check(currentVersion()) { result ->
+            runOnUiThread {
+                result.onSuccess { newer ->
+                    versionStatus.text = if (newer == null) {
+                        "You are on the latest build."
+                    } else {
+                        "A newer build is available: " + newer.display
+                    }
+                }.onFailure { err ->
+                    versionStatus.text = "Could not check: " + (err.message ?: "error")
+                }
+            }
+        }
+    }
 
     private fun dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()
 
