@@ -134,6 +134,10 @@ Every build is stamped:
   the upgrade instead of blocking it with "app not installed"
 - the produced APK is copied to `app/build/outputs/apk/versioned/GrammarKey-<version>.apk`
   so the file itself identifies the build
+- every build also produces zips that carry the same version:
+  `app/build/outputs/apk/zip/GrammarKey-keyboard-<version>.zip` for the app,
+  `GrammarKey-source-<version>.zip` for the sources, and
+  `GrammarKey-keyboard-arm64-<version>.zip` for a single-ABI build
 - the version and code are shown in the settings screen and in the keyboard panel
 - `VERSION` at the top of the repository holds the latest published build, so the app
   can check for a newer one
@@ -186,6 +190,21 @@ compiled from llama.cpp and is not checked in. Build it once with the Android ND
 
 Without this step the app still builds and every offline feature works — only the
 on-device model is missing, and the settings screen says so.
+
+### Packaging a release
+
+```bash
+./gradlew :app:zipVersionedApk :app:zipSource
+```
+
+Both zips are named after the build they contain. A smaller build for one device
+family can be produced with the same version, so either one installs over the other:
+
+```bash
+./gradlew :app:zipVersionedApk \
+  -Pabis=arm64-v8a -Pvariant=arm64 \
+  -PbuildStamp=20261227-130538Z -PversionCode=1798376738
+```
 
 ## What the offline engine can and cannot do
 

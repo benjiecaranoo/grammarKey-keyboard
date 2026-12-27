@@ -8,10 +8,15 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Every build gets its own stamp and an increasing version code.
-val buildStamp: String = ZonedDateTime.now(ZoneOffset.UTC)
-    .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss\'Z\'"))
+// Every build gets its own stamp and an increasing version code. Both can be
+// pinned with -PbuildStamp=... -PversionCode=..., which is how the single-ABI
+// variant is made to carry the same version as the full build.
+val buildStamp: String = (project.findProperty("buildStamp") as String?)
+    ?: ZonedDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss\'Z\'"))
 val buildEpoch: Long = System.currentTimeMillis() / 1000L
+val versionCodeOverride: Int? = (project.findProperty("versionCode") as String?)?.toInt()
+val variantName: String = (project.findProperty("variant") as String?)?.takeIf { it.isNotBlank() } ?: ""
+val variantSuffix: String = if (variantName.isEmpty()) "" else "-$variantName"
 
 // Signing key. Override with -PkeystorePath=... if you want your own.
 val keystorePath: String = (project.findProperty("keystorePath") as String?)
@@ -43,7 +48,7 @@ android {
             val requested = (project.findProperty("abis") as String?)
             if (!requested.isNullOrBlank()) abiFilters.addAll(requested.split(",").map { it.trim() })
         }
-        versionCode = buildEpoch.toInt()
+        versionCode = versionCodeOverride ?: buildEpoch.toInt()
         versionName = "1.0.0-build-$buildStamp"
         buildConfigField("String", "BUILD_STAMP", "\"$buildStamp\"")
         buildConfigField("long", "BUILD_EPOCH", "${buildEpoch}L")
@@ -102,5 +107,32 @@ tasks.register<Copy>("copyVersionedApk") {
     dependsOn("assembleDebug")
     from(layout.buildDirectory.dir("outputs/apk/debug/app-debug.apk"))
     into(layout.buildDirectory.dir("outputs/apk/versioned"))
-    rename { "GrammarKey-1.0.0-build-$buildStamp.apk" }
+    rename { "GrammarKey$variantSuffix-1.0.0-build-$buildStamp.apk" }
+}
+
+// Every build ships a zip that carries the same version as the APK inside it,
+// so a download folder never mixes up two builds.
+tasks.register<Zip>("zipVersionedApk") {
+    group = "distribution"
+    description = "Packs the versioned APK into a zip named after the same build."
+    dependsOn("copyVersionedApk")
+    from(layout.buildDirectory.dir("outputs/apk/versioned")) {
+        include("GrammarKey$variantSuffix-1.0.0-build-$buildStamp.apk")
+    }
+    archiveFileName.set("GrammarKey-keyboard$variantSuffix-1.0.0-build-$buildStamp.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("outputs/apk/zip"))
+}
+
+// The sources for the same build, packaged the same way.
+tasks.register<Zip>("zipSource") {
+    group = "distribution"
+    description = "Packs the project sources into a zip named after the build."
+    from(rootDir) {
+        exclude(
+            "**/build/**", "**/.gradle/**", "**/.idea/**", "**/local.properties",
+            "**/jniLibs/**", "**/*.iml", "**/.DS_Store"
+        )
+    }
+    archiveFileName.set("GrammarKey-source-1.0.0-build-$buildStamp.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("outputs/apk/zip"))
 }
