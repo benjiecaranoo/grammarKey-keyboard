@@ -18,6 +18,9 @@ val versionCodeOverride: Int? = (project.findProperty("versionCode") as String?)
 val variantName: String = (project.findProperty("variant") as String?)?.takeIf { it.isNotBlank() } ?: ""
 val variantSuffix: String = if (variantName.isEmpty()) "" else "-$variantName"
 
+// The version that goes into the file names: gkey-v1.0.zip
+val appVersion: String = (project.findProperty("appVersion") as String?) ?: "1.0"
+
 // Signing key. Override with -PkeystorePath=... if you want your own.
 val keystorePath: String = (project.findProperty("keystorePath") as String?)
     ?: "../keystore/grammarkey-debug.keystore"
@@ -49,7 +52,7 @@ android {
             if (!requested.isNullOrBlank()) abiFilters.addAll(requested.split(",").map { it.trim() })
         }
         versionCode = versionCodeOverride ?: buildEpoch.toInt()
-        versionName = buildStamp
+        versionName = appVersion
         buildConfigField("String", "BUILD_STAMP", "\"$buildStamp\"")
         buildConfigField("long", "BUILD_EPOCH", "${buildEpoch}L")
     }
@@ -116,7 +119,7 @@ tasks.register<Copy>("copyVersionedApk") {
     dependsOn("assembleDebug")
     from(layout.buildDirectory.dir("outputs/apk/debug/app-debug.apk"))
     into(layout.buildDirectory.dir("outputs/apk/versioned"))
-    rename { "gkey$variantSuffix-v$buildStamp.apk" }
+    rename { "gkey$variantSuffix-v$appVersion.apk" }
 }
 
 // Every build ships a zip that carries the same version as the APK inside it,
@@ -126,9 +129,9 @@ tasks.register<Zip>("zipVersionedApk") {
     description = "Packs the versioned APK into a zip named after the same build."
     dependsOn("copyVersionedApk")
     from(layout.buildDirectory.dir("outputs/apk/versioned")) {
-        include("gkey$variantSuffix-v$buildStamp.apk")
+        include("gkey$variantSuffix-v$appVersion.apk")
     }
-    archiveFileName.set("gkey$variantSuffix-v$buildStamp.zip")
+    archiveFileName.set("gkey$variantSuffix-v$appVersion.zip")
     destinationDirectory.set(layout.buildDirectory.dir("outputs/apk/zip"))
 }
 
@@ -143,6 +146,6 @@ tasks.register<Zip>("zipSource") {
             "**/*.o", "**/*.temp-stream-*"
         )
     }
-    archiveFileName.set("gkey-src-v$buildStamp.zip")
+    archiveFileName.set("gkey-src-v$appVersion.zip")
     destinationDirectory.set(layout.buildDirectory.dir("outputs/apk/zip"))
 }
