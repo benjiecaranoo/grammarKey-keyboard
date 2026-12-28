@@ -11,6 +11,7 @@
     <color name="chip_text">#1F1F1F</color>
     <color name="strip_bg">#FFFFFF</color>
     <color name="divider">#E3E6EC</color>
+    <color name="resize_pill">#C4C9D4</color>
     <color name="ic_launcher_background">#4C6EF5</color>
     <color name="issue_spelling">#E03131</color>
     <color name="issue_grammar">#1971C2</color>

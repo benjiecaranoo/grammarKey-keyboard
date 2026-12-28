@@ -5,6 +5,20 @@
     android:orientation="vertical"
     android:background="@color/ime_bg">
 
+    <!-- Drag this bar up or down to resize the keyboard. -->
+    <FrameLayout
+        android:id="@+id/resize_handle"
+        android:layout_width="match_parent"
+        android:layout_height="16dp"
+        android:background="@color/ime_bg"
+        android:contentDescription="Resize keyboard">
+        <View
+            android:layout_width="44dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center"
+            android:background="@drawable/resize_pill" />
+    </FrameLayout>
+
     <com.mcode.grammarkey.ui.SuggestionBarView
         android:id="@+id/suggestion_bar"
         android:layout_width="match_parent"

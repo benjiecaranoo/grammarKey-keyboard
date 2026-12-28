@@ -75,4 +75,9 @@ class Prefs(context: Context) {
     var showReadability: Boolean
         get() = sp.getBoolean("readability", true)
         set(v) = sp.edit().putBoolean("readability", v).apply()
+
+    /** Keyboard height in dp; 0 means "pick a sensible height for this screen". */
+    var keyboardHeightDp: Int
+        get() = sp.getInt("keyboard_height_dp", 0)
+        set(v) = sp.edit().putInt("keyboard_height_dp", v).apply()
 }

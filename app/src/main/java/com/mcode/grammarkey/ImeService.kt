@@ -10,6 +10,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
 import android.text.SpannableString
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -38,6 +39,7 @@ class ImeService : InputMethodService() {
 
     private lateinit var keyboardView: KeyboardView
     private lateinit var suggestionBar: SuggestionBarView
+    private var inputRoot: View? = null
     private lateinit var actionPanel: ActionPanelView
     private lateinit var prefs: Prefs
     private lateinit var analyzer: Analyzer
@@ -122,7 +124,54 @@ class ImeService : InputMethodService() {
         actionPanel.setActions(panelActions)
 
         applyResponsiveHeight(view)
+        setupResizeHandle(view)
         return view
+    }
+
+    /**
+     * The bar above the suggestions can be dragged to make the keyboard taller
+     * or shorter; the choice is remembered for the next time it opens.
+     */
+    private fun setupResizeHandle(view: View) {
+        inputRoot = view
+        val handle = view.findViewById<View>(R.id.resize_handle) ?: return
+        handle.setOnTouchListener(object : View.OnTouchListener {
+            private var startY = 0f
+            private var startHeight = 0
+
+            override fun onTouch(v: View, event: MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        startY = event.rawY
+                        startHeight = keyboardView.layoutParams.height
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val delta = startY - event.rawY
+                        setKeyboardHeight((startHeight + delta).toInt())
+                        return true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        prefs.keyboardHeightDp =
+                            (keyboardView.layoutParams.height / resources.displayMetrics.density).toInt()
+                        return true
+                    }
+                }
+                return false
+            }
+        })
+    }
+
+    /** Sets the keyboard and panel height, clamped to something usable. */
+    private fun setKeyboardHeight(height: Int) {
+        val clamped = height.coerceIn(dp(168f), dp(440f))
+        val root = inputRoot ?: return
+        for (id in intArrayOf(R.id.keyboard_view, R.id.action_panel)) {
+            val v = root.findViewById<View>(id) ?: continue
+            val lp = v.layoutParams
+            lp.height = clamped
+            v.layoutParams = lp
+        }
     }
 
     /**
@@ -138,10 +187,12 @@ class ImeService : InputMethodService() {
         val max = (if (portrait) dp(330f) else dp(240f)).toFloat()
         val height = target.coerceIn(min, max).toInt()
 
+        // A height chosen with the drag handle wins over the automatic one.
+        val chosen = if (prefs.keyboardHeightDp > 0) dp(prefs.keyboardHeightDp.toFloat()) else height
         for (id in intArrayOf(R.id.keyboard_view, R.id.action_panel)) {
             val v = view.findViewById<View>(id)
             val lp = v.layoutParams
-            lp.height = height
+            lp.height = chosen
             v.layoutParams = lp
         }
     }

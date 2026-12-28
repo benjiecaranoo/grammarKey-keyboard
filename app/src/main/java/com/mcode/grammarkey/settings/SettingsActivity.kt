@@ -15,6 +15,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -48,6 +49,8 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val PICK_MODEL_REQUEST = 4711
+        private const val MIN_KEYBOARD_DP = 168
+        private const val MAX_KEYBOARD_DP = 440
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -217,6 +220,25 @@ class SettingsActivity : AppCompatActivity() {
         refreshDeviceModels()
 
         root.addView(section("Keyboard"))
+        root.addView(label("Keyboard height"))
+        val heightSeek = SeekBar(this).apply {
+            max = MAX_KEYBOARD_DP - MIN_KEYBOARD_DP
+            progress = (currentKeyboardHeightDp() - MIN_KEYBOARD_DP).coerceIn(0, max)
+        }
+        root.addView(heightSeek)
+        root.addView(body("Drag the small bar above the suggestions while the keyboard is open, or use this slider. " +
+            "Height: " + currentKeyboardHeightDp() + " dp."))
+        heightSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) prefs.keyboardHeightDp = MIN_KEYBOARD_DP + progress
+            }
+            override fun onStartTrackingTouch(sb: SeekBar?) {}
+            override fun onStopTrackingTouch(sb: SeekBar?) {}
+        })
+        root.addView(button("Reset height to automatic") {
+            prefs.keyboardHeightDp = 0
+            Toast.makeText(this, "Keyboard height reset", Toast.LENGTH_SHORT).show()
+        })
         root.addView(button("Open system keyboard settings") {
             try {
                 startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
@@ -566,6 +588,18 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()
+
+    /** Height the keyboard would pick by itself on this screen, in dp. */
+    private fun currentKeyboardHeightDp(): Int {
+        if (prefs.keyboardHeightDp > 0) return prefs.keyboardHeightDp
+        val dm = resources.displayMetrics
+        val portrait = dm.heightPixels >= dm.widthPixels
+        val target = if (portrait) dm.heightPixels * 0.30f else dm.heightPixels * 0.46f
+        val min = (if (portrait) 196f else 168f) * dm.density
+        val max = (if (portrait) 330f else 240f) * dm.density
+        return (target.coerceIn(min, max) / dm.density).toInt()
+    }
+
 
     private fun title(text: String): TextView = TextView(this).apply {
         this.text = text
