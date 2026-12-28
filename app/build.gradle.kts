@@ -66,6 +66,15 @@ android {
         }
     }
 
+    // Native libraries are extracted at install time instead of being mapped
+    // from the APK. That keeps the app installable on devices with 16 KB memory
+    // pages, where a library stored at a 4 KB zip offset cannot be loaded.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         debug {
             if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("stable")
