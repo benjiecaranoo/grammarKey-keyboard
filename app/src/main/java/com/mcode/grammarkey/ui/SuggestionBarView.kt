@@ -34,8 +34,9 @@ class SuggestionBarView @JvmOverloads constructor(
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        val pad = dp(6f)
-        setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+        setBackgroundResource(R.drawable.strip_bg)
+        minimumHeight = dp(46f)
+        setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
 
         addIcon(R.drawable.ic_globe, "Switch keyboard") { onGlobe?.invoke() }
         addIcon(R.drawable.ic_undo, "Undo last change") { onUndo?.invoke() }
@@ -50,7 +51,8 @@ class SuggestionBarView @JvmOverloads constructor(
             }
             chip.gravity = Gravity.CENTER
             chip.setTextColor(ContextCompat.getColor(context, R.color.chip_text))
-            chip.textSize = 14f
+            chip.textSize = 15f
+            chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
             chip.maxLines = 1
             chip.ellipsize = android.text.TextUtils.TruncateAt.END
             chip.setPadding(dp(8f), 0, dp(8f), 0)
@@ -75,18 +77,15 @@ class SuggestionBarView @JvmOverloads constructor(
         btn.contentDescription = desc
         btn.setColorFilter(ContextCompat.getColor(context, R.color.key_secondary_text))
         btn.setOnClickListener { action() }
-        btn.layoutParams = LayoutParams(dp(32f), dp(32f))
+        btn.layoutParams = LayoutParams(dp(34f), dp(34f))
         addView(btn)
     }
 
     fun refreshTheme() {
-        val chipBg = ContextCompat.getColor(context, R.color.chip_bg)
         val chipText = ContextCompat.getColor(context, R.color.chip_text)
+        // Gboard-style suggestions: plain text on the strip, no pill behind them.
         for (chip in chips) {
-            val gd = GradientDrawable()
-            gd.cornerRadius = dp(10f).toFloat()
-            gd.setColor(chipBg)
-            chip.background = gd
+            chip.background = null
             chip.setTextColor(chipText)
         }
         for (i in 0 until childCount) {

@@ -86,6 +86,8 @@ class KeyboardView @JvmOverloads constructor(
     private var accentChars = CharArray(0)
     private var longPressKey: KeyDef? = null
     private var lastSpaceTap = 0L
+    private var keyTextSize = 0f
+    private var modifierSize = 0f
 
     private val longPressRunnable = Runnable {
         val def = longPressKey ?: return@Runnable
@@ -138,23 +140,29 @@ class KeyboardView @JvmOverloads constructor(
         keyRects.clear()
         keyList.clear()
         if (w <= 0 || h <= 0) return
-        val gap = dp(4f)
-        val padX = dp(3f)
-        val padY = dp(4f)
+        // Gboard-like proportions: slim side margins, slightly wider row gaps,
+        // and lettering that grows with the key height so the keyboard looks
+        // right on any screen size.
+        val gapX = dp(4f)
+        val gapY = dp(7f)
+        val padX = dp(4f)
+        val padY = dp(6f)
         val usable = w - padX * 2
         val rowH = (h - padY * 2) / rows.size
+        keyTextSize = (rowH * 0.42f).coerceIn(dp(15f), dp(24f))
+        modifierSize = (rowH * 0.50f).coerceIn(dp(20f), dp(28f))
 
         for ((rowIndex, row) in rows.withIndex()) {
             var total = 0f
             for (k in row) total += k.weight
             var x = padX
             for (k in row) {
-                val kw = usable * k.weight / total - gap
+                val kw = usable * k.weight / total - gapX
                 val top = padY + rowIndex * rowH
-                val bottom = top + rowH - gap
+                val bottom = top + rowH - gapY
                 keyRects.add(RectF(x, top, x + kw, bottom))
                 keyList.add(k)
-                x += kw + gap
+                x += kw + gapX
             }
         }
     }
@@ -445,7 +453,7 @@ class KeyboardView @JvmOverloads constructor(
                 isModifier -> colorMod
                 else -> colorKey
             }
-            val radius = dp(7f)
+            val radius = dp(8f)
             canvas.drawRoundRect(r, radius, radius, bgPaint)
 
             when (def.type) {
@@ -471,7 +479,7 @@ class KeyboardView @JvmOverloads constructor(
         val upper = shiftState != ShiftState.OFF
         val ch = if (upper) def.output.uppercase() else def.output
         textPaint.color = labelColor(false)
-        textPaint.textSize = dp(20f)
+        textPaint.textSize = if (keyTextSize > 0f) keyTextSize else dp(20f)
         textPaint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         textPaint.textAlign = Paint.Align.CENTER
         val baseline = r.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f
@@ -574,7 +582,7 @@ class KeyboardView @JvmOverloads constructor(
     }
 
     private fun drawShift(canvas: Canvas, r: RectF, onAccent: Boolean) {
-        val size = dp(24f)
+        val size = if (modifierSize > 0f) modifierSize else dp(24f)
         val p = modifierPath(KeyType.SHIFT, r.centerX(), r.centerY(), size)
         fillPaint.color = when {
             onAccent -> colorOnAccent
@@ -589,7 +597,7 @@ class KeyboardView @JvmOverloads constructor(
     }
 
     private fun drawBackspace(canvas: Canvas, r: RectF, onAccent: Boolean) {
-        val size = dp(26f)
+        val size = if (modifierSize > 0f) modifierSize * 1.05f else dp(26f)
         val p = modifierPath(KeyType.BACKSPACE, r.centerX(), r.centerY(), size)
         fillPaint.color = if (onAccent) colorOnAccent else colorText
         canvas.drawPath(p, fillPaint)
@@ -600,7 +608,7 @@ class KeyboardView @JvmOverloads constructor(
             drawLabel(canvas, r, enterLabel, true, 13f)
             return
         }
-        val size = dp(26f)
+        val size = if (modifierSize > 0f) modifierSize * 1.05f else dp(26f)
         val p = modifierPath(KeyType.ENTER, r.centerX(), r.centerY(), size)
         fillPaint.color = colorOnAccent
         canvas.drawPath(p, fillPaint)

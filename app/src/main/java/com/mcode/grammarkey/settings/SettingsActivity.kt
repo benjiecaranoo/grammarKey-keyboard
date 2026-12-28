@@ -56,7 +56,7 @@ class SettingsActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20f), dp(20f), dp(20f), dp(28f))
+            setPadding(dp(16f), dp(12f), dp(16f), dp(20f))
         }
         val scroll = ScrollView(this)
         scroll.addView(root)
@@ -70,48 +70,6 @@ class SettingsActivity : AppCompatActivity() {
         root.addView(switchRow("Style and clarity suggestions", prefs.styleHints) { prefs.styleHints = it })
         root.addView(switchRow("Show reading level", prefs.showReadability) { prefs.showReadability = it })
         root.addView(switchRow("Show number row above letters", prefs.showNumberRow) { prefs.showNumberRow = it })
-
-        root.addView(section("Local model server"))
-        root.addView(body("Point the assistant at a model server on this phone (Ollama, llama.cpp) or on your computer over Wi-Fi. Nothing leaves your network."))
-        root.addView(switchRow("Use a local model server", prefs.localMode) { prefs.localMode = it })
-
-        localRootField = field("http://127.0.0.1:11434", prefs.localServerRoot, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
-        root.addView(label("Server address"))
-        root.addView(localRootField)
-        root.addView(button("Ollama on this device") { localRootField.setText("http://127.0.0.1:11434") })
-        root.addView(button("LM Studio on this device") { localRootField.setText("http://127.0.0.1:1234") })
-        root.addView(button("Connect and load models") { connectLocalServer() })
-        localStatus = body("")
-        root.addView(localStatus)
-
-        root.addView(section("Install a local model"))
-        root.addView(body("Pull a model into the local server. It downloads once and then works with no internet."))
-        serverInstallStatus = body("")
-        root.addView(serverInstallStatus)
-        for (model in com.mcode.grammarkey.ai.LocalModelCatalog.MODELS) {
-            root.addView(catalogRow(model))
-        }
-
-        root.addView(section("On-device model"))
-        root.addView(body("Run the AI actions with a model installed on this phone. The text never leaves the device."))
-        root.addView(switchRow("Use the on-device model", prefs.useOnDevice) { prefs.useOnDevice = it })
-        deviceStatus = body("")
-        root.addView(deviceStatus)
-        deviceInstallStatus = body("")
-        root.addView(deviceInstallStatus)
-
-        root.addView(label("Download a model"))
-        deviceCatalog = LinearLayout(this)
-        root.addView(deviceCatalog)
-        for (model in com.mcode.grammarkey.ondevice.OnDeviceCatalog.MODELS) {
-            deviceCatalog.addView(deviceModelRow(model))
-        }
-        root.addView(button("Import a .gguf file from this phone") { pickModelFile() })
-
-        root.addView(label("Installed models"))
-        deviceInstalled = LinearLayout(this)
-        root.addView(deviceInstalled)
-        refreshDeviceModels()
 
         root.addView(section("AI actions (optional)"))
         root.addView(body("Add an API key for any OpenAI-compatible endpoint to enable Rewrite, Shorten, Summarize and Reply. Leave it off to stay fully offline."))
@@ -202,6 +160,61 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         })
+
+
+        root.addView(section("Local model server"))
+        root.addView(body("Point the assistant at a model server on this phone (Ollama, llama.cpp) or on your computer over Wi-Fi. Nothing leaves your network."))
+        root.addView(switchRow("Use a local model server", prefs.localMode) { prefs.localMode = it })
+
+        localRootField = field("http://127.0.0.1:11434", prefs.localServerRoot, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        root.addView(label("Server address"))
+        root.addView(localRootField)
+        root.addView(button("Ollama on this device") { localRootField.setText("http://127.0.0.1:11434") })
+        root.addView(button("LM Studio on this device") { localRootField.setText("http://127.0.0.1:1234") })
+        root.addView(button("Connect and load models") { connectLocalServer() })
+        localStatus = body("")
+        root.addView(localStatus)
+
+        root.addView(section("Install a local model"))
+        root.addView(body("Pull a model into the local server. It downloads once and then works with no internet."))
+        serverInstallStatus = body("")
+        root.addView(serverInstallStatus)
+        val serverCatalog = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (model in com.mcode.grammarkey.ai.LocalModelCatalog.MODELS) {
+            serverCatalog.addView(catalogRow(model))
+        }
+        root.addView(ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(240f)
+            )
+            addView(serverCatalog)
+        })
+
+        root.addView(section("On-device model"))
+        root.addView(body("Run the AI actions with a model installed on this phone. The text never leaves the device."))
+        root.addView(switchRow("Use the on-device model", prefs.useOnDevice) { prefs.useOnDevice = it })
+        deviceStatus = body("")
+        root.addView(deviceStatus)
+        deviceInstallStatus = body("")
+        root.addView(deviceInstallStatus)
+
+        root.addView(label("Download a model"))
+        deviceCatalog = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(240f)
+            )
+            addView(deviceCatalog)
+        })
+        for (model in com.mcode.grammarkey.ondevice.OnDeviceCatalog.MODELS) {
+            deviceCatalog.addView(deviceModelRow(model))
+        }
+        root.addView(button("Import a .gguf file from this phone") { pickModelFile() })
+
+        root.addView(label("Installed models"))
+        deviceInstalled = LinearLayout(this)
+        root.addView(deviceInstalled)
+        refreshDeviceModels()
 
         root.addView(section("Keyboard"))
         root.addView(button("Open system keyboard settings") {
@@ -558,14 +571,14 @@ class SettingsActivity : AppCompatActivity() {
         this.text = text
         textSize = 22f
         setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.key_text))
-        setPadding(0, dp(8f), 0, dp(6f))
+        setPadding(0, dp(4f), 0, dp(2f))
     }
 
     private fun section(text: String): TextView = TextView(this).apply {
         this.text = text
         textSize = 15f
         setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.key_accent_bg))
-        setPadding(0, dp(22f), 0, dp(4f))
+        setPadding(0, dp(14f), 0, dp(2f))
     }
 
     private fun body(text: String): TextView = TextView(this).apply {
@@ -573,14 +586,14 @@ class SettingsActivity : AppCompatActivity() {
         textSize = 13f
         setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.key_secondary_text))
         setLineSpacing(dp(2f).toFloat(), 1f)
-        setPadding(0, 0, 0, dp(6f))
+        setPadding(0, 0, 0, dp(4f))
     }
 
     private fun label(text: String): TextView = TextView(this).apply {
         this.text = text
         textSize = 13f
         setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.key_secondary_text))
-        setPadding(0, dp(8f), 0, 0)
+        setPadding(0, dp(6f), 0, 0)
     }
 
     private fun field(hint: String, value: String, type: Int): EditText = EditText(this).apply {
@@ -596,7 +609,7 @@ class SettingsActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10f), 0, dp(10f))
+            setPadding(0, dp(8f), 0, dp(8f))
         }
         val tv = TextView(this).apply {
             this.text = text
@@ -620,7 +633,7 @@ class SettingsActivity : AppCompatActivity() {
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        lp.topMargin = dp(14f)
+        lp.topMargin = dp(10f)
         layoutParams = lp
     }
 }

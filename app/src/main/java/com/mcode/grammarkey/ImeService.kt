@@ -121,8 +121,32 @@ class ImeService : InputMethodService() {
         actionPanel.onCopy = { copyResult() }
         actionPanel.setActions(panelActions)
 
+        applyResponsiveHeight(view)
         return view
     }
+
+    /**
+     * Sizes the keyboard from the screen instead of a fixed height, so it fills
+     * the same share of the display on small phones, tablets and in landscape.
+     */
+    private fun applyResponsiveHeight(view: View) {
+        val metrics = resources.displayMetrics
+        val tall = metrics.heightPixels.toFloat()
+        val portrait = tall >= metrics.widthPixels
+        val target = if (portrait) tall * 0.30f else tall * 0.46f
+        val min = (if (portrait) dp(196f) else dp(168f)).toFloat()
+        val max = (if (portrait) dp(330f) else dp(240f)).toFloat()
+        val height = target.coerceIn(min, max).toInt()
+
+        for (id in intArrayOf(R.id.keyboard_view, R.id.action_panel)) {
+            val v = view.findViewById<View>(id)
+            val lp = v.layoutParams
+            lp.height = height
+            v.layoutParams = lp
+        }
+    }
+
+    private fun dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()
 
     override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
         super.onStartInput(info, restarting)
