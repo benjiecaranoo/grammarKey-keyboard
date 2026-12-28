@@ -27,3 +27,18 @@ target_include_directories(grammarkey-llama PRIVATE
 )
 target_link_libraries(grammarkey-llama PRIVATE llama ggml)
 target_compile_options(grammarkey-llama PRIVATE -O3 -fvisibility=hidden)
+
+# Android 15 devices with 16 KB memory pages refuse to load a library whose
+# segments are aligned to 4 KB, so every object is linked for 16 KB pages.
+target_link_options(grammarkey-llama PRIVATE
+  -Wl,-z,max-page-size=16384
+  -Wl,-z,common-page-size=16384
+)
+target_link_options(llama PRIVATE
+  -Wl,-z,max-page-size=16384
+  -Wl,-z,common-page-size=16384
+)
+target_link_options(ggml PRIVATE
+  -Wl,-z,max-page-size=16384
+  -Wl,-z,common-page-size=16384
+)
