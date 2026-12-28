@@ -116,7 +116,7 @@ tasks.register<Copy>("copyVersionedApk") {
     dependsOn("assembleDebug")
     from(layout.buildDirectory.dir("outputs/apk/debug/app-debug.apk"))
     into(layout.buildDirectory.dir("outputs/apk/versioned"))
-    rename { "GKey$variantSuffix-$buildStamp.apk" }
+    rename { "gkey$variantSuffix-v$buildStamp.apk" }
 }
 
 // Every build ships a zip that carries the same version as the APK inside it,
@@ -126,9 +126,9 @@ tasks.register<Zip>("zipVersionedApk") {
     description = "Packs the versioned APK into a zip named after the same build."
     dependsOn("copyVersionedApk")
     from(layout.buildDirectory.dir("outputs/apk/versioned")) {
-        include("GKey$variantSuffix-$buildStamp.apk")
+        include("gkey$variantSuffix-v$buildStamp.apk")
     }
-    archiveFileName.set("GKey$variantSuffix-$buildStamp.zip")
+    archiveFileName.set("gkey$variantSuffix-v$buildStamp.zip")
     destinationDirectory.set(layout.buildDirectory.dir("outputs/apk/zip"))
 }
 
@@ -138,10 +138,11 @@ tasks.register<Zip>("zipSource") {
     description = "Packs the project sources into a zip named after the build."
     from(rootDir) {
         exclude(
-            "**/build/**", "**/.gradle/**", "**/.idea/**", "**/local.properties",
-            "**/jniLibs/**", "**/*.iml", "**/.DS_Store"
+            "**/build/**", "**/build-*/**", "**/.gradle/**", "**/.idea/**",
+            "**/local.properties", "**/jniLibs/**", "**/*.iml", "**/.DS_Store",
+            "**/*.o", "**/*.temp-stream-*"
         )
     }
-    archiveFileName.set("GKey-src-$buildStamp.zip")
+    archiveFileName.set("gkey-src-v$buildStamp.zip")
     destinationDirectory.set(layout.buildDirectory.dir("outputs/apk/zip"))
 }
