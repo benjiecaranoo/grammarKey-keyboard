@@ -49,7 +49,7 @@ android {
             if (!requested.isNullOrBlank()) abiFilters.addAll(requested.split(",").map { it.trim() })
         }
         versionCode = versionCodeOverride ?: buildEpoch.toInt()
-        versionName = "1.0.0-build-$buildStamp"
+        versionName = buildStamp
         buildConfigField("String", "BUILD_STAMP", "\"$buildStamp\"")
         buildConfigField("long", "BUILD_EPOCH", "${buildEpoch}L")
     }
@@ -116,7 +116,7 @@ tasks.register<Copy>("copyVersionedApk") {
     dependsOn("assembleDebug")
     from(layout.buildDirectory.dir("outputs/apk/debug/app-debug.apk"))
     into(layout.buildDirectory.dir("outputs/apk/versioned"))
-    rename { "GrammarKey$variantSuffix-1.0.0-build-$buildStamp.apk" }
+    rename { "GKey$variantSuffix-$buildStamp.apk" }
 }
 
 // Every build ships a zip that carries the same version as the APK inside it,
@@ -126,9 +126,9 @@ tasks.register<Zip>("zipVersionedApk") {
     description = "Packs the versioned APK into a zip named after the same build."
     dependsOn("copyVersionedApk")
     from(layout.buildDirectory.dir("outputs/apk/versioned")) {
-        include("GrammarKey$variantSuffix-1.0.0-build-$buildStamp.apk")
+        include("GKey$variantSuffix-$buildStamp.apk")
     }
-    archiveFileName.set("GrammarKey-keyboard$variantSuffix-1.0.0-build-$buildStamp.zip")
+    archiveFileName.set("GKey$variantSuffix-$buildStamp.zip")
     destinationDirectory.set(layout.buildDirectory.dir("outputs/apk/zip"))
 }
 
@@ -142,6 +142,6 @@ tasks.register<Zip>("zipSource") {
             "**/jniLibs/**", "**/*.iml", "**/.DS_Store"
         )
     }
-    archiveFileName.set("GrammarKey-source-1.0.0-build-$buildStamp.zip")
+    archiveFileName.set("GKey-src-$buildStamp.zip")
     destinationDirectory.set(layout.buildDirectory.dir("outputs/apk/zip"))
 }
