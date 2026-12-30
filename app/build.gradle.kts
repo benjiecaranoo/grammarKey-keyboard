@@ -51,7 +51,10 @@ android {
             val requested = (project.findProperty("abis") as String?)
             if (!requested.isNullOrBlank()) abiFilters.addAll(requested.split(",").map { it.trim() })
         }
-        versionCode = versionCodeOverride ?: buildEpoch.toInt()
+        // Never fall behind an already shipped build. Hand-pinned codes can
+        // sit ahead of the clock (e.g. 1.2 was 1799100000), and Android
+        // rejects a lower versionCode as a downgrade.
+        versionCode = versionCodeOverride ?: maxOf(buildEpoch.toInt(), 1799200000)
         versionName = appVersion
         buildConfigField("String", "BUILD_STAMP", "\"$buildStamp\"")
         buildConfigField("long", "BUILD_EPOCH", "${buildEpoch}L")
