@@ -79,6 +79,7 @@ class KeyboardView @JvmOverloads constructor(
 
     private val handler = Handler(Looper.getMainLooper())
     private var previewPopup: PopupWindow? = null
+    private var previewText: TextView? = null
     private var accentPopup: PopupWindow? = null
     private val accentRects = ArrayList<RectF>()
     private val accentChips = ArrayList<TextView>()
@@ -283,31 +284,45 @@ class KeyboardView @JvmOverloads constructor(
     // ----------------------------------------------------------- popups
 
     private fun showPreview(def: KeyDef, rect: RectF) {
-        if (def.type != KeyType.CHAR) return
-        hidePreview()
+        if (def.type != KeyType.CHAR) {
+            hidePreview()
+            return
+        }
         val label = displayLabel(def)
-        if (label.isEmpty()) return
+        if (label.isEmpty()) {
+            hidePreview()
+            return
+        }
 
-        val tv = TextView(context)
-        tv.text = label
-        tv.gravity = Gravity.CENTER
+        // One reusable bubble: allocating a TextView and adding a window for
+        // every key press made fast typing stutter.
+        val tv = previewText ?: TextView(context).apply {
+            gravity = Gravity.CENTER
+            textSize = 21f
+            setPadding(dp(14f).toInt(), dp(9f).toInt(), dp(14f).toInt(), dp(9f).toInt())
+            background = ContextCompat.getDrawable(context, R.drawable.key_preview_bg)
+            elevation = dp(6f)
+        }.also { previewText = it }
         tv.setTextColor(colorText)
-        tv.textSize = 21f
-        tv.setPadding(dp(14f).toInt(), dp(9f).toInt(), dp(14f).toInt(), dp(9f).toInt())
-        tv.background = ContextCompat.getDrawable(context, R.drawable.key_preview_bg)
-        tv.elevation = dp(6f)
+        if (tv.text.toString() != label) tv.text = label
 
         tv.measure(
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
-        val popup = PopupWindow(
-            tv, tv.measuredWidth, tv.measuredHeight, false
-        )
-        popup.isTouchable = false
-        popup.isFocusable = false
-        popup.setBackgroundDrawable(null)
-        popup.elevation = dp(8f)
+        var popup = previewPopup
+        if (popup == null) {
+            popup = PopupWindow(tv, tv.measuredWidth, tv.measuredHeight, false).apply {
+                isTouchable = false
+                isFocusable = false
+                setBackgroundDrawable(null)
+                elevation = dp(8f)
+            }
+            previewPopup = popup
+        } else {
+            popup.width = tv.measuredWidth
+            popup.height = tv.measuredHeight
+        }
 
         val loc = IntArray(2)
         getLocationOnScreen(loc)
@@ -315,16 +330,26 @@ class KeyboardView @JvmOverloads constructor(
         var y = loc[1] + rect.top - tv.measuredHeight - dp(4f)
         if (y < 0) y = loc[1] + rect.bottom + dp(4f)
         try {
-            popup.showAtLocation(this, Gravity.NO_GRAVITY, x.toInt(), y.toInt())
-            previewPopup = popup
+            if (popup.isShowing) {
+                popup.update(x.toInt(), y.toInt(), tv.measuredWidth, tv.measuredHeight)
+            } else {
+                popup.showAtLocation(this, Gravity.NO_GRAVITY, x.toInt(), y.toInt())
+            }
         } catch (t: Throwable) {
             popup.dismiss()
         }
     }
 
     private fun hidePreview() {
+        previewPopup?.let { if (it.isShowing) it.dismiss() }
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
         previewPopup?.dismiss()
         previewPopup = null
+        previewText = null
+        dismissAccentPopup()
     }
 
     private fun showAccentPopup(def: KeyDef, variants: String) {

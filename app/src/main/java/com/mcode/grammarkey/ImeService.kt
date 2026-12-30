@@ -49,10 +49,10 @@ class ImeService : InputMethodService() {
 
     private var analysis: Analysis? = null
     private var analysisToken = 0
+    private var analysisCursor = 0
     private var chipIssues: List<Issue> = emptyList()
     private var applyingFix = false
     private var lastShiftTap = 0L
-    private var pendingWordStart = -1
     private var lastResultText = ""
     private var lastUnderlineSignature = ""
     private val undoStack = ArrayList<UndoAction>()
@@ -69,6 +69,15 @@ class ImeService : InputMethodService() {
             performDelete()
             handler.postDelayed(this, 55)
         }
+    }
+
+    /** Runs the grammar check once typing has paused. */
+    private val analysisRunnable = Runnable { startAnalysis() }
+
+    /** Paints underlines only after a longer pause so they never fight typing. */
+    private val underlineRunnable = Runnable {
+        val current = analysis ?: return@Runnable
+        if (prefs.underlinesEnabled) applyUnderlines(current)
     }
 
     private val panelActions = listOf(
@@ -201,8 +210,11 @@ class ImeService : InputMethodService() {
 
     override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
         super.onStartInput(info, restarting)
+        handler.removeCallbacks(analysisRunnable)
+        handler.removeCallbacks(underlineRunnable)
+        analysisToken++
+        analysis = null
         undoStack.clear()
-        pendingWordStart = -1
         lastUnderlineSignature = ""
     }
 
@@ -263,10 +275,8 @@ class ImeService : InputMethodService() {
         val shifted = keyboardView.shiftState != ShiftState.OFF
         val out = if (shifted && raw.length == 1 && raw[0].isLetter()) raw.uppercase() else raw
 
-        val before = textBeforeCursor()
-        val lastChar = before.lastOrNull()
-        if (lastChar == null || lastChar.isWhitespace()) pendingWordStart = before.length
-
+        // Nothing is read back from the editor here: the commit is the only
+        // call on the hot path, so a key press does not wait on the app.
         ic.beginBatchEdit()
         replaceSelection(ic, out)
         ic.endBatchEdit()
@@ -278,26 +288,31 @@ class ImeService : InputMethodService() {
         }
 
         if (raw == " " || raw == "\n" || raw == "." || raw == "!" || raw == "?") {
-            finishWord()
-            maybeAutoShift()
+            val before = textBeforeCursor()
+            finishWord(before)
+            maybeAutoShift(before)
         }
         scheduleAnalysis()
     }
 
-    private fun finishWord() {
-        val end = cursorPosition()
-        if (pendingWordStart >= 0 && end > pendingWordStart) {
-            undoStack.add(UndoAction(pendingWordStart, end, ""))
+    /** Remembers the word (plus trailing space/punctuation) that was just finished. */
+    private fun finishWord(before: String) {
+        if (before.isEmpty()) return
+        var wordEnd = before.length
+        while (wordEnd > 0 && before[wordEnd - 1].isWhitespace()) wordEnd--
+        var start = wordEnd
+        while (start > 0 && !before[start - 1].isWhitespace()) start--
+        if (before.length > start) {
+            undoStack.add(UndoAction(start, before.length, ""))
         }
-        pendingWordStart = -1
     }
 
     private fun insertPeriod() {
         val ic = currentInputConnection ?: return
-        val before = textBeforeCursor()
-        if (before.endsWith("  ")) {
+        val tail = ic.getTextBeforeCursor(2, 0)?.toString() ?: ""
+        if (tail.endsWith(" ")) {
             ic.beginBatchEdit()
-            ic.setSelection(before.length - 2, before.length)
+            ic.deleteSurroundingText(1, 0)
             replaceSelection(ic, ". ")
             ic.endBatchEdit()
         } else {
@@ -309,11 +324,13 @@ class ImeService : InputMethodService() {
 
     private fun performDelete() {
         val ic = currentInputConnection ?: return
-        val pos = cursorPosition()
-        if (pos <= 0) return
+        val selected = ic.getSelectedText(0)
         ic.beginBatchEdit()
-        ic.setSelection(pos - 1, pos)
-        replaceSelection(ic, "")
+        if (!selected.isNullOrEmpty()) {
+            ic.commitText("", 1)
+        } else {
+            ic.deleteSurroundingText(1, 0)
+        }
         ic.endBatchEdit()
         scheduleAnalysis()
     }
@@ -367,8 +384,7 @@ class ImeService : InputMethodService() {
         lastShiftTap = now
     }
 
-    private fun maybeAutoShift() {
-        val before = textBeforeCursor()
+    private fun maybeAutoShift(before: String) {
         if (before.length >= 2) {
             val c = before[before.length - 1]
             val p = before[before.length - 2]
@@ -380,23 +396,39 @@ class ImeService : InputMethodService() {
 
     // -------------------------------------------------------------- analysis
 
+    /**
+     * Schedules a grammar check once typing pauses. Called on every keystroke,
+     * so it stays cheap: one pending runnable and no editor reads until it fires.
+     */
     private fun scheduleAnalysis() {
+        handler.removeCallbacks(underlineRunnable)
         if (!prefs.autoCheck) return
+        handler.removeCallbacks(analysisRunnable)
+        handler.postDelayed(analysisRunnable, ANALYSIS_DELAY_MS)
+    }
+
+    private fun startAnalysis() {
+        if (!prefs.autoCheck) return
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(MAX_TEXT, 0)?.toString() ?: ""
+        val after = ic.getTextAfterCursor(MAX_TEXT, 0)?.toString() ?: ""
+        val text = before + after
+        val cursor = before.length
         val token = ++analysisToken
-        val text = currentText()
-        val cursor = cursorPosition()
-        handler.postDelayed({
-            executor.execute {
-                val result = analyzer.analyze(text, cursor)
-                handler.post { if (token == analysisToken && !applyingFix) onAnalysis(result) }
-            }
-        }, 130)
+        analysisCursor = cursor
+        executor.execute {
+            val result = analyzer.analyze(text, cursor)
+            handler.post { if (token == analysisToken && !applyingFix) onAnalysis(result) }
+        }
     }
 
     private fun onAnalysis(result: Analysis) {
         analysis = result
         updateChips(result)
-        if (prefs.underlinesEnabled) applyUnderlines(result)
+        if (prefs.underlinesEnabled) {
+            handler.removeCallbacks(underlineRunnable)
+            handler.postDelayed(underlineRunnable, UNDERLINE_DELAY_MS)
+        }
         if (actionPanel.visibility == View.VISIBLE) refreshPanel()
     }
 
@@ -432,7 +464,7 @@ class ImeService : InputMethodService() {
     /** Paints wavy underlines under the current sentence. */
     private fun applyUnderlines(result: Analysis) {
         val ic = currentInputConnection ?: return
-        val cursor = cursorPosition()
+        val cursor = analysisCursor.coerceIn(0, result.text.length)
         val start = result.sentenceStart
         val end = minOf(result.sentenceEnd, cursor)
         if (end <= start) return
@@ -850,9 +882,9 @@ class ImeService : InputMethodService() {
         return ic.getTextBeforeCursor(MAX_TEXT, 0)?.toString() ?: ""
     }
 
-    private fun cursorPosition(): Int = textBeforeCursor().length
-
     companion object {
         private const val MAX_TEXT = 100000
+        private const val ANALYSIS_DELAY_MS = 140L
+        private const val UNDERLINE_DELAY_MS = 420L
     }
 }
